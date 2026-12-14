@@ -1,0 +1,7 @@
+{
+  "name": "com.personal.game-base",
+  "version": "1.0.0",
+  "displayName": "Game Base",
+  "description": "汎用的なゲームの土台部分",
+  "unity": "6000.3"
+}
