@@ -1,2 +1,77 @@
 # game--framework
 Unity開発用の汎用フレームワーク
+
+## 機能一覧
+
+| 機能 | 名前空間 | 概要 |
+| --- | --- | --- |
+| シーン遷移 | `GameBase.SceneTransition` | フェード付きのシーン遷移、遷移履歴、前のシーンへの復帰 |
+
+## シーン遷移
+
+### 使い方
+Unityシーンごとに次の4つをゲーム側で実装し、各UnityシーンをBuild ProfilesのScene Listに追加します。
+
+```csharp
+public class TitleArg : ISceneArg
+{
+}
+
+// Unityシーン上のGameObjectに1つ配置し、シーン内オブジェクトへの参照を持たせる
+public class TitleView : SceneRootViewBase
+{
+}
+
+public class TitleController : SceneControllerBase<TitleArg, TitleView>
+{
+    public TitleController(TitleView view) : base(view)
+    {
+    }
+
+    public override IEnumerator Initialize(TitleArg arg)
+    {
+        yield break;
+    }
+}
+
+public class TitleScene : SceneBase<TitleArg, TitleView>
+{
+    public TitleScene(TitleArg arg) : base(arg)
+    {
+    }
+
+    // Unityシーン名と一致させる
+    public override string SceneName => "Title";
+
+    protected override ISceneController<TitleArg, TitleView> CreateController(TitleView view)
+    {
+        return new TitleController(view);
+    }
+}
+```
+
+```csharp
+SceneTransitionManager.Instance.ChangeScene(new TitleScene(new TitleArg()));
+SceneTransitionManager.Instance.Back();
+```
+
+### 遷移の順序
+1. フェードアウト
+2. 現在のシーンの `SceneEnd`
+3. Unityシーンの読み込み（Single）
+4. 次のシーンの `Initialize`
+5. フェードイン
+6. 次のシーンの `SceneStart`
+
+遷移中の `ChangeScene` / `Back` は無視され、`false` が返ります。`SceneStart` からは次の遷移を開始できます。
+
+### 遷移履歴
+- 履歴には `IScene` のインスタンスを保持します。戻ると同じパラメータで初期化し直され、コントローラーは作り直されます。
+- 遷移先と同じ `SceneName` が履歴にある場合、そこから現在のシーンまでの履歴を削除します。
+  例: A → B → C から B へ遷移すると、履歴は A のみになります。
+
+### フェード演出
+標準では黒の `CanvasSceneFader` を使用します。`ISceneFader` を実装して `SetFader` で差し替えられます。
+
+### 動作確認
+`Debug/SceneTransition/` の4つのシーン（`SceneTransitionTest`、`SceneTransitionTestA` / `B` / `C`）をScene Listに追加し、`SceneTransitionTest` を再生して画面上のボタンで操作します。
