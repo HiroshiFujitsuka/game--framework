@@ -58,10 +58,12 @@ SceneTransitionManager.Instance.Back();
 ### 遷移の順序
 1. フェードアウト
 2. 現在のシーンの `SceneEnd`
-3. Unityシーンの読み込み（Single）
+3. 次のUnityシーンの読み込み（Additive）と、前のUnityシーンの破棄
 4. 次のシーンの `Initialize`
 5. フェードイン
 6. 次のシーンの `SceneStart`
+
+Unityシーンは加算で読み込みます。破棄するのはマネージャーが読み込んだ直前のUnityシーンだけなので、最初の遷移を呼び出したシーン（`SceneTransitionManager` やフェーダーなどを置く常駐シーン）は残ります。常駐シーンにカメラを置く場合は、各シーンとの重複に注意してください。Viewの取得はシーン名（`SceneName`）で行います。
 
 遷移中の `ChangeScene` / `Back` は無視され、`false` が返ります。`SceneStart` からは次の遷移を開始できます。
 
@@ -78,4 +80,4 @@ SceneTransitionManager.Instance.Back();
 実装例は `Debug/SceneTransition/CanvasSceneFader.cs`（黒の全画面フェード）です。Debugは本番ビルドに含まれないため、使う場合はゲーム側へコピーしてください。
 
 ### 動作確認
-`Debug/SceneTransition/` の4つのシーン（`SceneTransitionTest`、`SceneTransitionTestA` / `B` / `C`）をScene Listに追加し、`SceneTransitionTest` を再生して画面上のボタンで操作します。
+`Debug/SceneTransition/` の4つのシーン（`SceneTransitionTest`、`SceneTransitionTestA` / `B` / `C`）をScene Listに追加し、`SceneTransitionTest` を再生して画面上のボタンで操作します。`SceneTransitionTest` は常駐シーンとして残り、A / B / C が加算で入れ替わります。

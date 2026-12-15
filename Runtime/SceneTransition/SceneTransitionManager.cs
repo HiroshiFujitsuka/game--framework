@@ -15,6 +15,7 @@ namespace GameBase.SceneTransition
 
         private readonly SceneHistory _history = new SceneHistory();
         private ISceneFader _fader;
+        private Scene _loadedScene;
 
         /// <summary>
         /// 唯一のインスタンス。存在しない場合は生成する。
@@ -159,6 +160,20 @@ namespace GameBase.SceneTransition
             return true;
         }
 
+        private static Scene FindLoadedScene(string sceneName, Scene exclude)
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene.name == sceneName && scene != exclude)
+                {
+                    return scene;
+                }
+            }
+
+            return default;
+        }
+
         private IEnumerator Transition(IScene next)
         {
             IsTransitioning = true;
@@ -171,7 +186,16 @@ namespace GameBase.SceneTransition
             CurrentScene?.SceneEnd();
             CurrentScene = next;
 
-            yield return SceneManager.LoadSceneAsync(next.SceneName, LoadSceneMode.Single);
+            // 加算で読み込み、直前に読み込んだUnityシーンだけを破棄する。遷移を呼び出したシーンなどは常駐する。
+            Scene previous = _loadedScene;
+            yield return SceneManager.LoadSceneAsync(next.SceneName, LoadSceneMode.Additive);
+            _loadedScene = FindLoadedScene(next.SceneName, previous);
+
+            if (previous.IsValid())
+            {
+                yield return SceneManager.UnloadSceneAsync(previous);
+            }
+
             yield return next.Initialize();
 
             if (_fader != null)

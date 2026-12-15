@@ -60,7 +60,13 @@ namespace GameBase.SceneTransition
 
         private TView FindView()
         {
-            foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+            Scene scene = SceneManager.GetSceneByName(SceneName);
+            if (!scene.isLoaded)
+            {
+                throw new InvalidOperationException($"Unityシーン '{SceneName}' が読み込まれていません。");
+            }
+
+            foreach (var root in scene.GetRootGameObjects())
             {
                 if (root.TryGetComponent(out TView view))
                 {
