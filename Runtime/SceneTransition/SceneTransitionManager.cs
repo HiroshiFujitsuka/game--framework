@@ -238,15 +238,23 @@ namespace GameBase.SceneTransition
 
                     // 途中で止めたコルーチンの後始末（finally）を実行する。
                     DisposeAll(stack);
-                    _runningStack = null;
 
                     // 画面を隠したままにしないため、フェードインを試みてから遷移中の状態を解除する。
                     // FadeIn() の呼び出し自体が例外を投げても、遷移中の状態の解除と通知は必ず行う。
+                    // 復帰用のフェードインも、完了時と、実行中にマネージャーが破棄された場合に破棄できるよう、スタックで管理する。
                     IEnumerator fadeIn = CreateRecoveryFadeIn();
-                    while (fadeIn != null && MoveNextSafely(fadeIn))
+                    if (fadeIn != null)
                     {
-                        yield return fadeIn.Current;
+                        stack.Push(fadeIn);
+                        while (MoveNextSafely(fadeIn))
+                        {
+                            yield return fadeIn.Current;
+                        }
+
+                        DisposeAll(stack);
                     }
+
+                    _runningStack = null;
 
                     IsTransitioning = false;
                     if (startedByFailureHandler)
