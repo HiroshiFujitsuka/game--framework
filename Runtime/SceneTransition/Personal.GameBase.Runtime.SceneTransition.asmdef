@@ -1,0 +1,6 @@
+{
+    "name": "Personal.GameBase.Runtime.SceneTransition",
+    "rootNamespace": "GameBase.SceneTransition",
+    "references": [],
+    "autoReferenced": true
+}

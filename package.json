@@ -3,5 +3,8 @@
   "version": "1.0.0",
   "displayName": "Game Base",
   "description": "汎用的なゲームの土台部分",
-  "unity": "6000.3"
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.ugui": "2.0.0"
+  }
 }

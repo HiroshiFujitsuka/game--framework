@@ -1,0 +1,12 @@
+{
+    "name": "Personal.GameBase.Debug.SceneTransition",
+    "rootNamespace": "GameBase.Debug.SceneTransition",
+    "references": [
+        "Personal.GameBase.Runtime.SceneTransition",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ]
+}
