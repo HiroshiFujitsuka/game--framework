@@ -25,26 +25,36 @@ namespace GameBase.SceneTransition
             _arg = arg;
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 読み込むUnityシーンの名前。遷移履歴での識別にも使う。
+        /// </summary>
         public abstract string SceneName { get; }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// このシーンに渡されたパラメータ。
+        /// </summary>
         public ISceneArg Arg => _arg;
 
-        /// <inheritdoc />
+        /// <summary>
+        /// Viewを取得してコントローラーを生成し、コントローラーの初期化を実行する。
+        /// </summary>
         public virtual IEnumerator Initialize()
         {
             _controller = CreateController(FindView());
             yield return _controller.Initialize(_arg);
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// コントローラーのシーン開始処理を実行する。
+        /// </summary>
         public virtual void SceneStart()
         {
             _controller?.SceneStart();
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// コントローラーのシーン終了処理を実行し、コントローラーを破棄する。
+        /// </summary>
         public virtual void SceneEnd()
         {
             _controller?.SceneEnd();

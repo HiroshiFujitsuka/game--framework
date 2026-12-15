@@ -17,7 +17,9 @@ namespace GameBase.Debug.SceneTransition
         {
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 表示するメッセージを設定する。
+        /// </summary>
         public override IEnumerator Initialize(SceneTransitionTestArg arg)
         {
             View.Message = $"{View.gameObject.scene.name} (No.{arg.Number})";
@@ -25,13 +27,17 @@ namespace GameBase.Debug.SceneTransition
             yield break;
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// シーンの開始をログに出力する。
+        /// </summary>
         public override void SceneStart()
         {
             UnityEngine.Debug.Log($"SceneStart: {View.Message}");
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// シーンの終了をログに出力する。
+        /// </summary>
         public override void SceneEnd()
         {
             UnityEngine.Debug.Log($"SceneEnd: {View.Message}");

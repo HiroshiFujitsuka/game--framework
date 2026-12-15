@@ -18,10 +18,14 @@ namespace GameBase.Debug.SceneTransition
             SceneName = sceneName;
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 読み込むUnityシーンの名前。
+        /// </summary>
         public override string SceneName { get; }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 動作確認用のコントローラーを生成する。
+        /// </summary>
         protected override ISceneController<SceneTransitionTestArg, SceneTransitionTestView> CreateController(SceneTransitionTestView view)
         {
             return new SceneTransitionTestController(view);

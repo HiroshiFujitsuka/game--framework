@@ -16,13 +16,17 @@ namespace GameBase.Debug.SceneTransition
 
         private CanvasGroup _canvasGroup;
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 全画面オーバーレイを不透明にして画面を隠す。
+        /// </summary>
         public IEnumerator FadeOut()
         {
             return Fade(1f);
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 全画面オーバーレイを透明にして画面を表示する。
+        /// </summary>
         public IEnumerator FadeIn()
         {
             return Fade(0f);

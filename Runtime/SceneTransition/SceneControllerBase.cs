@@ -25,15 +25,21 @@ namespace GameBase.SceneTransition
         /// </summary>
         protected TView View { get; }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// シーンの表示に必要な初期化を行う。派生クラスで実装する。
+        /// </summary>
         public abstract IEnumerator Initialize(TArg arg);
 
-        /// <inheritdoc />
+        /// <summary>
+        /// フェードが明けた後の処理を行う。既定では何もしない。
+        /// </summary>
         public virtual void SceneStart()
         {
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// 破棄などの終了処理を行う。既定では何もしない。
+        /// </summary>
         public virtual void SceneEnd()
         {
         }
