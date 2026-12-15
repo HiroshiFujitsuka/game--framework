@@ -1,8 +1,6 @@
 {
     "name": "Personal.GameBase.Runtime.SceneTransition",
     "rootNamespace": "GameBase.SceneTransition",
-    "references": [
-        "UnityEngine.UI"
-    ],
+    "references": [],
     "autoReferenced": true
 }

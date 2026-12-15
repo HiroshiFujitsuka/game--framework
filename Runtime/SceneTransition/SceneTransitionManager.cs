@@ -100,7 +100,7 @@ namespace GameBase.SceneTransition
         }
 
         /// <summary>
-        /// フェード演出を差し替える。
+        /// フェード演出を設定する。設定しない場合は演出なしで遷移する。
         /// </summary>
         /// <param name="fader">使用するフェーダー。シーンをまたいで破棄されないものを指定する。</param>
         /// <exception cref="ArgumentNullException"><paramref name="fader"/> が <c>null</c>。</exception>
@@ -163,19 +163,21 @@ namespace GameBase.SceneTransition
         {
             IsTransitioning = true;
 
-            if (_fader == null)
+            if (_fader != null)
             {
-                _fader = gameObject.AddComponent<CanvasSceneFader>();
+                yield return _fader.FadeOut();
             }
-
-            yield return _fader.FadeOut();
 
             CurrentScene?.SceneEnd();
             CurrentScene = next;
 
             yield return SceneManager.LoadSceneAsync(next.SceneName, LoadSceneMode.Single);
             yield return next.Initialize();
-            yield return _fader.FadeIn();
+
+            if (_fader != null)
+            {
+                yield return _fader.FadeIn();
+            }
 
             IsTransitioning = false;
             next.SceneStart();

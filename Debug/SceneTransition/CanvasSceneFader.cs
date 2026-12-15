@@ -1,11 +1,12 @@
 using System.Collections;
+using GameBase.SceneTransition;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace GameBase.SceneTransition
+namespace GameBase.Debug.SceneTransition
 {
     /// <summary>
-    /// 単色の全画面オーバーレイでフェードする標準のフェーダー。フェード中と画面を隠している間はUI入力を遮断する。
+    /// 単色の全画面オーバーレイでフェードする動作確認用のフェーダー。フェード中と画面を隠している間はUI入力を遮断する。
     /// </summary>
     public class CanvasSceneFader : MonoBehaviour, ISceneFader
     {

@@ -21,6 +21,7 @@ namespace GameBase.Debug.SceneTransition
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
+            SceneTransitionManager.Instance.SetFader(gameObject.AddComponent<CanvasSceneFader>());
         }
 
         private void OnGUI()

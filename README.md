@@ -5,7 +5,7 @@ Unity開発用の汎用フレームワーク
 
 | 機能 | 名前空間 | 概要 |
 | --- | --- | --- |
-| シーン遷移 | `GameBase.SceneTransition` | フェード付きのシーン遷移、遷移履歴、前のシーンへの復帰 |
+| シーン遷移 | `GameBase.SceneTransition` | シーン遷移、フェード演出の差し込み、遷移履歴、前のシーンへの復帰 |
 
 ## シーン遷移
 
@@ -71,7 +71,9 @@ SceneTransitionManager.Instance.Back();
   例: A → B → C から B へ遷移すると、履歴は A のみになります。
 
 ### フェード演出
-標準では黒の `CanvasSceneFader` を使用します。`ISceneFader` を実装して `SetFader` で差し替えられます。
+フェードの見た目はプロジェクトごとに `ISceneFader` を実装し、最初の遷移の前に `SetFader` で設定します。未設定の場合は演出なしで遷移します。フェーダーはシーンをまたいで破棄されないオブジェクトにしてください。
+
+実装例は `Debug/SceneTransition/CanvasSceneFader.cs`（黒の全画面フェード）です。Debugは本番ビルドに含まれないため、使う場合はゲーム側へコピーしてください。
 
 ### 動作確認
 `Debug/SceneTransition/` の4つのシーン（`SceneTransitionTest`、`SceneTransitionTestA` / `B` / `C`）をScene Listに追加し、`SceneTransitionTest` を再生して画面上のボタンで操作します。
