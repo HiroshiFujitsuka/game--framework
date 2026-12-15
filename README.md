@@ -69,6 +69,25 @@ Unityシーンは加算で読み込みます。破棄するのはマネージャ
 
 遷移の途中で例外が発生した場合は、例外をログに出力して遷移中の状態を解除し、次の `ChangeScene` / `Back` を受け付けます。現在のシーンの `SceneEnd` が失敗したなど、現在のシーンが切り替わる前の失敗では、履歴も遷移前に戻ります。切り替わった後の失敗では、遷移先が現在のシーンのまま残り、`Back` で前のシーンへ戻れます。常駐シーンを別名にしておいてください（同名のシーンが複数あると、名前でViewを取得できません）。
 
+#### 失敗の通知
+遷移の途中で例外が発生すると、`SceneTransitionManager.TransitionFailed` イベントで `SceneTransitionError` が通知されます。ゲーム側で購読して、メッセージの表示や特定の画面への強制遷移に使えます。
+
+```csharp
+SceneTransitionManager.Instance.TransitionFailed += error =>
+{
+    ShowMessage($"画面遷移に失敗しました: {error.Exception.Message}");
+    SceneTransitionManager.Instance.ClearHistory();
+    SceneTransitionManager.Instance.ChangeScene(new TitleScene(new TitleSceneArg()));
+};
+```
+
+- `SceneTransitionError` には、例外（`Exception`）、失敗した段階（`Stage`: `FadeOut` / `SceneEnd` / `LoadScene` / `Initialize` / `FadeIn` / `SceneStart`）、遷移元（`FromScene`）、遷移先（`ToScene`）が入ります。
+- 通知は、画面を元に戻し、遷移中の状態を解除した後に行われます。そのため、ハンドラーの中で `ChangeScene` を呼んで別のシーンへ遷移できます。
+- ハンドラーの中で始めた遷移がさらに失敗した場合は、通知が繰り返されないよう、エラーログだけを出力して通知は省略します。
+- ハンドラーが例外を投げても、他のハンドラーへの通知や遷移の状態には影響しません（例外はログに出力されます）。
+- `SceneEnd` が失敗したシーンでは、次の遷移（強制遷移を含む）で `SceneEnd` を再度呼びません。
+- `SceneStart` で発生した例外も `Stage` が `SceneStart` として通知されます。この時点で遷移は完了しているため、遷移先が現在のシーンのまま残ります。
+
 ### 遷移履歴
 - 履歴には `IScene` のインスタンスを保持します。戻ると同じパラメータで初期化し直され、コントローラーは作り直されます。
 - 遷移先と同じ `SceneName` が履歴にある場合、そこから現在のシーンまでの履歴を削除します。

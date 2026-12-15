@@ -16,6 +16,16 @@ namespace GameBase.SceneTransition
         private readonly SceneHistory _history = new SceneHistory();
         private ISceneFader _fader;
         private Scene _loadedScene;
+        private SceneTransitionStage _stage;
+        private IScene _endedScene;
+        private bool _isNotifying;
+
+        /// <summary>
+        /// シーン遷移の途中で例外が発生したときに通知される。
+        /// 通知の時点で画面は元に戻り、遷移中の状態も解除されているので、ハンドラーの中で <see cref="ChangeScene"/> を呼んで別のシーンへ遷移できる。
+        /// 遷移先を現在のシーンに切り替えた後の失敗では、失敗した遷移先が <see cref="CurrentScene"/> のままになっている。
+        /// </summary>
+        public event Action<SceneTransitionError> TransitionFailed;
 
         /// <summary>
         /// 唯一のインスタンス。存在しない場合は生成する。
@@ -185,6 +195,9 @@ namespace GameBase.SceneTransition
         private IEnumerator RunTransition(IScene next, IScene[] historySnapshot)
         {
             IScene before = CurrentScene;
+
+            // 失敗の通知のハンドラーの中で始めた遷移かどうか。その遷移が失敗しても通知しない（通知の繰り返しを防ぐ）。
+            bool startedByFailureHandler = _isNotifying;
             var stack = new Stack<IEnumerator>();
             stack.Push(TransitionSteps(next));
 
@@ -193,6 +206,7 @@ namespace GameBase.SceneTransition
                 IEnumerator top = stack.Peek();
                 bool moved = false;
                 bool failed = false;
+                SceneTransitionError error = null;
 
                 try
                 {
@@ -201,6 +215,7 @@ namespace GameBase.SceneTransition
                 catch (Exception exception)
                 {
                     UnityEngine.Debug.LogException(exception);
+                    error = new SceneTransitionError(exception, _stage, before, next);
                     failed = true;
                 }
 
@@ -223,6 +238,15 @@ namespace GameBase.SceneTransition
                     }
 
                     IsTransitioning = false;
+                    if (startedByFailureHandler)
+                    {
+                        UnityEngine.Debug.LogError("失敗の通知の中で始めた遷移も失敗したため、通知を省略しました。");
+                    }
+                    else
+                    {
+                        NotifyFailure(error);
+                    }
+
                     yield break;
                 }
 
@@ -238,6 +262,36 @@ namespace GameBase.SceneTransition
                 {
                     yield return top.Current;
                 }
+            }
+        }
+
+        private void NotifyFailure(SceneTransitionError error)
+        {
+            Action<SceneTransitionError> handlers = TransitionFailed;
+            if (handlers == null)
+            {
+                return;
+            }
+
+            // 購読者の例外で他の購読者への通知や、マネージャーの状態を壊さない。
+            _isNotifying = true;
+            try
+            {
+                foreach (Action<SceneTransitionError> handler in handlers.GetInvocationList())
+                {
+                    try
+                    {
+                        handler(error);
+                    }
+                    catch (Exception exception)
+                    {
+                        UnityEngine.Debug.LogException(exception);
+                    }
+                }
+            }
+            finally
+            {
+                _isNotifying = false;
             }
         }
 
@@ -257,16 +311,27 @@ namespace GameBase.SceneTransition
         private IEnumerator TransitionSteps(IScene next)
         {
             IsTransitioning = true;
+            _stage = SceneTransitionStage.FadeOut;
 
             if (_fader != null)
             {
                 yield return _fader.FadeOut();
             }
 
-            CurrentScene?.SceneEnd();
+            // SceneEndは1つのシーンにつき1回だけ呼ぶ。失敗した場合も、再試行や強制遷移で同じ処理を繰り返さない。
+            _stage = SceneTransitionStage.SceneEnd;
+            IScene current = CurrentScene;
+            if (current != null && !ReferenceEquals(_endedScene, current))
+            {
+                _endedScene = current;
+                current.SceneEnd();
+            }
+
             CurrentScene = next;
+            _endedScene = null;
 
             // 加算で読み込み、直前に読み込んだUnityシーンだけを破棄する。遷移を呼び出したシーンなどは常駐する。
+            _stage = SceneTransitionStage.LoadScene;
             Scene previous = _loadedScene;
             yield return SceneManager.LoadSceneAsync(next.SceneName, LoadSceneMode.Additive);
             _loadedScene = FindLoadedScene(next.SceneName, previous);
@@ -276,14 +341,17 @@ namespace GameBase.SceneTransition
                 yield return SceneManager.UnloadSceneAsync(previous);
             }
 
+            _stage = SceneTransitionStage.Initialize;
             yield return next.Initialize();
 
+            _stage = SceneTransitionStage.FadeIn;
             if (_fader != null)
             {
                 yield return _fader.FadeIn();
             }
 
             IsTransitioning = false;
+            _stage = SceneTransitionStage.SceneStart;
             next.SceneStart();
         }
     }
