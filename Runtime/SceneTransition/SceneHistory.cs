@@ -69,8 +69,10 @@ namespace GameBase.SceneTransition
         /// <param name="scenes">古い順に並んだ履歴。</param>
         public void Restore(IEnumerable<IScene> scenes)
         {
+            // 引数が現在の履歴そのものや、その遅延評価のクエリでも空にならないよう、先に複製する。
+            var copy = new List<IScene>(scenes);
             _scenes.Clear();
-            _scenes.AddRange(scenes);
+            _scenes.AddRange(copy);
         }
 
         /// <summary>

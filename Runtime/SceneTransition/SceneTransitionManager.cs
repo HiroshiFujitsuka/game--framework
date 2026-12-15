@@ -227,14 +227,15 @@ namespace GameBase.SceneTransition
                         _history.Restore(historySnapshot);
                     }
 
+                    // 途中で止めたコルーチンの後始末（finally）を実行する。
+                    DisposeAll(stack);
+
                     // 画面を隠したままにしないため、フェードインを試みてから遷移中の状態を解除する。
-                    if (_fader != null)
+                    // FadeIn() の呼び出し自体が例外を投げても、遷移中の状態の解除と通知は必ず行う。
+                    IEnumerator fadeIn = CreateRecoveryFadeIn();
+                    while (fadeIn != null && MoveNextSafely(fadeIn))
                     {
-                        IEnumerator fadeIn = _fader.FadeIn();
-                        while (MoveNextSafely(fadeIn))
-                        {
-                            yield return fadeIn.Current;
-                        }
+                        yield return fadeIn.Current;
                     }
 
                     IsTransitioning = false;
@@ -262,6 +263,17 @@ namespace GameBase.SceneTransition
                 {
                     yield return top.Current;
                 }
+            }
+
+            // 遷移は完了している。SceneStartの例外は遷移の失敗として扱わず、ログに出すだけにする。
+            // SceneStartの中で次の遷移を始められるため、ここで遷移中の状態や通知には触れない。
+            try
+            {
+                next.SceneStart();
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception);
             }
         }
 
@@ -292,6 +304,40 @@ namespace GameBase.SceneTransition
             finally
             {
                 _isNotifying = false;
+            }
+        }
+
+        private IEnumerator CreateRecoveryFadeIn()
+        {
+            if (_fader == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return _fader.FadeIn();
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception);
+                return null;
+            }
+        }
+
+        private static void DisposeAll(Stack<IEnumerator> stack)
+        {
+            while (stack.Count > 0)
+            {
+                try
+                {
+                    (stack.Pop() as IDisposable)?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    // 1つの後始末の失敗で、残りの後始末を止めない。
+                    UnityEngine.Debug.LogException(exception);
+                }
             }
         }
 
@@ -351,8 +397,6 @@ namespace GameBase.SceneTransition
             }
 
             IsTransitioning = false;
-            _stage = SceneTransitionStage.SceneStart;
-            next.SceneStart();
         }
     }
 }

@@ -41,13 +41,16 @@ namespace GameBase.Debug.SceneTransition
         }
 
         /// <summary>
-        /// 遷移の失敗を受けて、メッセージを表示し、履歴を消して特定のシーンへ強制的に遷移する。ゲーム側での使い方の例。
+        /// 遷移の失敗を受けて、メッセージを表示し、特定のシーンへ強制的に遷移して履歴を消す。ゲーム側での使い方の例。
         /// </summary>
         private void OnTransitionFailed(SceneTransitionError error)
         {
             _errorMessage = $"遷移に失敗しました [{error.Stage}] {error.Exception.Message}";
-            _manager.ClearHistory();
-            _manager.ChangeScene(new SceneTransitionTestScene(ErrorSceneName, new SceneTransitionTestArg(++_number)));
+            // 失敗した遷移先が現在のシーンのまま残るので、ChangeScene が履歴へ記録した後に履歴を消す。
+            if (_manager.ChangeScene(new SceneTransitionTestScene(ErrorSceneName, new SceneTransitionTestArg(++_number))))
+            {
+                _manager.ClearHistory();
+            }
         }
 
         private void OnGUI()

@@ -29,10 +29,5 @@ namespace GameBase.SceneTransition
         /// フェードイン。
         /// </summary>
         FadeIn,
-
-        /// <summary>
-        /// 遷移先のシーンの開始処理。
-        /// </summary>
-        SceneStart,
     }
 }
