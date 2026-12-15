@@ -17,7 +17,7 @@ public class TitleArg : ISceneArg
 {
 }
 
-// Unityシーン上のGameObjectに1つ配置し、シーン内オブジェクトへの参照を持たせる
+// Unityシーンのルートオブジェクトに1つ配置し、シーン内オブジェクトへの参照を持たせる（子オブジェクトは検索されない）
 public class TitleView : SceneRootViewBase
 {
 }
@@ -69,6 +69,8 @@ SceneTransitionManager.Instance.Back();
 - 履歴には `IScene` のインスタンスを保持します。戻ると同じパラメータで初期化し直され、コントローラーは作り直されます。
 - 遷移先と同じ `SceneName` が履歴にある場合、そこから現在のシーンまでの履歴を削除します。
   例: A → B → C から B へ遷移すると、履歴は A のみになります。
+- ロード画面など戻り先にしないシーンは `IHistoryExcludedScene` を実装します（`SceneBase` と併用できます）。そのシーンから遷移しても履歴に追加されません。
+  例: A → ロード画面 → B と遷移して戻ると、A に戻ります。
 
 ### フェード演出
 フェードの見た目はプロジェクトごとに `ISceneFader` を実装し、最初の遷移の前に `SetFader` で設定します。未設定の場合は演出なしで遷移します。フェーダーはシーンをまたいで破棄されないオブジェクトにしてください。

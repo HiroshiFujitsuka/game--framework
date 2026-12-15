@@ -62,14 +62,13 @@ namespace GameBase.SceneTransition
         {
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
             {
-                TView view = root.GetComponentInChildren<TView>(true);
-                if (view != null)
+                if (root.TryGetComponent(out TView view))
                 {
                     return view;
                 }
             }
 
-            throw new InvalidOperationException($"シーン '{SceneName}' に {typeof(TView).Name} が配置されていません。");
+            throw new InvalidOperationException($"シーン '{SceneName}' のルートオブジェクトに {typeof(TView).Name} が配置されていません。");
         }
     }
 }

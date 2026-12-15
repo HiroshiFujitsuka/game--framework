@@ -21,12 +21,13 @@ namespace GameBase.SceneTransition
 
         /// <summary>
         /// 前進の遷移を記録する。遷移先と同じ名前のシーンが履歴や現在のシーンにある場合は、そこから現在のシーンまでを削除する。
+        /// 遷移元が <see cref="IHistoryExcludedScene"/> の場合は、履歴に追加しない。
         /// </summary>
         /// <param name="current">遷移元のシーン。最初の遷移では <c>null</c>。</param>
         /// <param name="next">遷移先のシーン。</param>
         public void Record(IScene current, IScene next)
         {
-            if (current != null)
+            if (current != null && !(current is IHistoryExcludedScene))
             {
                 _scenes.Add(current);
             }

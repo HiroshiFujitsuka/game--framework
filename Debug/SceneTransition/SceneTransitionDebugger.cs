@@ -17,6 +17,7 @@ namespace GameBase.Debug.SceneTransition
         };
 
         private int _number;
+        private bool _excludeFromHistory;
 
         private void Awake()
         {
@@ -31,15 +32,17 @@ namespace GameBase.Debug.SceneTransition
             GUILayout.BeginArea(new Rect(10f, 10f, 320f, Screen.height - 20f), GUI.skin.box);
 
             var view = FindFirstObjectByType<SceneTransitionTestView>();
-            GUILayout.Label($"現在: {(view != null ? view.Message : "-")}");
+            string excluded = manager.CurrentScene is IHistoryExcludedScene ? " [履歴に残さない]" : string.Empty;
+            GUILayout.Label($"現在: {(view != null ? view.Message : "-")}{excluded}");
             GUILayout.Label($"履歴: {string.Join(" > ", manager.History.Select(scene => scene.SceneName.Replace("SceneTransitionTest", string.Empty)))}");
 
             GUI.enabled = !manager.IsTransitioning;
+            _excludeFromHistory = GUILayout.Toggle(_excludeFromHistory, "遷移先を履歴に残さない");
             foreach (string sceneName in s_sceneNames)
             {
                 if (GUILayout.Button($"{sceneName} へ遷移"))
                 {
-                    manager.ChangeScene(new SceneTransitionTestScene(sceneName, new SceneTransitionTestArg(++_number)));
+                    manager.ChangeScene(CreateScene(sceneName));
                 }
             }
 
@@ -51,6 +54,17 @@ namespace GameBase.Debug.SceneTransition
 
             GUI.enabled = true;
             GUILayout.EndArea();
+        }
+
+        private IScene CreateScene(string sceneName)
+        {
+            var arg = new SceneTransitionTestArg(++_number);
+            if (_excludeFromHistory)
+            {
+                return new SceneTransitionTestExcludedScene(sceneName, arg);
+            }
+
+            return new SceneTransitionTestScene(sceneName, arg);
         }
     }
 }
