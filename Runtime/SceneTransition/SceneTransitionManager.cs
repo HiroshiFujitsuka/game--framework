@@ -19,6 +19,7 @@ namespace GameBase.SceneTransition
         private SceneTransitionStage _stage;
         private IScene _endedScene;
         private bool _isNotifying;
+        private Stack<IEnumerator> _runningStack;
 
         /// <summary>
         /// シーン遷移の途中で例外が発生したときに通知される。
@@ -149,6 +150,13 @@ namespace GameBase.SceneTransition
 
         private void OnDestroy()
         {
+            // 遷移の途中で破棄された場合、Unityは入れ子のコルーチンを破棄しないので、ここで後始末（finally）を実行する。
+            if (_runningStack != null)
+            {
+                DisposeAll(_runningStack);
+                _runningStack = null;
+            }
+
             if (s_instance == this)
             {
                 s_instance = null;
@@ -200,6 +208,7 @@ namespace GameBase.SceneTransition
             bool startedByFailureHandler = _isNotifying;
             var stack = new Stack<IEnumerator>();
             stack.Push(TransitionSteps(next));
+            _runningStack = stack;
 
             while (stack.Count > 0)
             {
@@ -229,6 +238,7 @@ namespace GameBase.SceneTransition
 
                     // 途中で止めたコルーチンの後始末（finally）を実行する。
                     DisposeAll(stack);
+                    _runningStack = null;
 
                     // 画面を隠したままにしないため、フェードインを試みてから遷移中の状態を解除する。
                     // FadeIn() の呼び出し自体が例外を投げても、遷移中の状態の解除と通知は必ず行う。
@@ -253,7 +263,8 @@ namespace GameBase.SceneTransition
 
                 if (!moved)
                 {
-                    stack.Pop();
+                    // 最後まで進めたコルーチンも破棄する。IDisposable を実装した独自のコルーチンは、MoveNext が false でも破棄されるとは限らない。
+                    DisposeSafely(stack.Pop());
                 }
                 else if (top.Current is IEnumerator nested)
                 {
@@ -264,6 +275,9 @@ namespace GameBase.SceneTransition
                     yield return top.Current;
                 }
             }
+
+            // SceneStartの中で次の遷移を始められるため、その前に参照を外す（次の遷移が自分の参照を設定する）。
+            _runningStack = null;
 
             // 遷移は完了している。SceneStartの例外は遷移の失敗として扱わず、ログに出すだけにする。
             // SceneStartの中で次の遷移を始められるため、ここで遷移中の状態や通知には触れない。
@@ -329,15 +343,20 @@ namespace GameBase.SceneTransition
         {
             while (stack.Count > 0)
             {
-                try
-                {
-                    (stack.Pop() as IDisposable)?.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    // 1つの後始末の失敗で、残りの後始末を止めない。
-                    UnityEngine.Debug.LogException(exception);
-                }
+                DisposeSafely(stack.Pop());
+            }
+        }
+
+        private static void DisposeSafely(IEnumerator routine)
+        {
+            try
+            {
+                (routine as IDisposable)?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                // 1つの後始末の失敗で、残りの後始末を止めない。
+                UnityEngine.Debug.LogException(exception);
             }
         }
 
