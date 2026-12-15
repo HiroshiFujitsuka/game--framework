@@ -72,8 +72,9 @@ namespace GameBase.SceneTransition
                 return false;
             }
 
+            IScene[] snapshot = _history.ToArray();
             _history.Record(CurrentScene, next);
-            StartCoroutine(Transition(next));
+            StartCoroutine(RunTransition(next, snapshot));
             return true;
         }
 
@@ -88,7 +89,8 @@ namespace GameBase.SceneTransition
                 return false;
             }
 
-            StartCoroutine(Transition(_history.Pop()));
+            IScene[] snapshot = _history.ToArray();
+            StartCoroutine(RunTransition(_history.Pop(), snapshot));
             return true;
         }
 
@@ -174,7 +176,85 @@ namespace GameBase.SceneTransition
             return default;
         }
 
-        private IEnumerator Transition(IScene next)
+        /// <summary>
+        /// 遷移を実行する。途中で例外が発生した場合は、遷移中の状態を解除して次の遷移を受け付けられるようにする。
+        /// 入れ子のコルーチンも自前で進めることで、どの段階の例外も捕捉する。
+        /// </summary>
+        /// <param name="next">遷移先のシーン。</param>
+        /// <param name="historySnapshot">遷移を始める前の履歴。</param>
+        private IEnumerator RunTransition(IScene next, IScene[] historySnapshot)
+        {
+            IScene before = CurrentScene;
+            var stack = new Stack<IEnumerator>();
+            stack.Push(TransitionSteps(next));
+
+            while (stack.Count > 0)
+            {
+                IEnumerator top = stack.Peek();
+                bool moved = false;
+                bool failed = false;
+
+                try
+                {
+                    moved = top.MoveNext();
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(exception);
+                    failed = true;
+                }
+
+                if (failed)
+                {
+                    // 現在のシーンが切り替わる前の失敗なら、履歴も遷移前に戻す。
+                    if (ReferenceEquals(CurrentScene, before))
+                    {
+                        _history.Restore(historySnapshot);
+                    }
+
+                    // 画面を隠したままにしないため、フェードインを試みてから遷移中の状態を解除する。
+                    if (_fader != null)
+                    {
+                        IEnumerator fadeIn = _fader.FadeIn();
+                        while (MoveNextSafely(fadeIn))
+                        {
+                            yield return fadeIn.Current;
+                        }
+                    }
+
+                    IsTransitioning = false;
+                    yield break;
+                }
+
+                if (!moved)
+                {
+                    stack.Pop();
+                }
+                else if (top.Current is IEnumerator nested)
+                {
+                    stack.Push(nested);
+                }
+                else
+                {
+                    yield return top.Current;
+                }
+            }
+        }
+
+        private static bool MoveNextSafely(IEnumerator routine)
+        {
+            try
+            {
+                return routine.MoveNext();
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception);
+                return false;
+            }
+        }
+
+        private IEnumerator TransitionSteps(IScene next)
         {
             IsTransitioning = true;
 

@@ -55,6 +55,25 @@ namespace GameBase.SceneTransition
         }
 
         /// <summary>
+        /// 現在の履歴を古い順の配列として複製する。
+        /// </summary>
+        /// <returns>履歴の複製。</returns>
+        public IScene[] ToArray()
+        {
+            return _scenes.ToArray();
+        }
+
+        /// <summary>
+        /// 履歴を指定した内容に置き換える。遷移の失敗時に、遷移前の履歴へ戻すために使う。
+        /// </summary>
+        /// <param name="scenes">古い順に並んだ履歴。</param>
+        public void Restore(IEnumerable<IScene> scenes)
+        {
+            _scenes.Clear();
+            _scenes.AddRange(scenes);
+        }
+
+        /// <summary>
         /// 履歴をすべて削除する。
         /// </summary>
         public void Clear()
