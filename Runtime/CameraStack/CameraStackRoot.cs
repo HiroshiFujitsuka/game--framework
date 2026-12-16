@@ -1,19 +1,21 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace GameBase.CameraStack
 {
     /// <summary>
     /// Baseカメラにアタッチし、有効な <see cref="StackedCamera"/> をpriority順にカメラスタックへ積むコンポーネント。
-    /// シーンの読み込みや破棄でカメラが増減するたびに積み直す。スタックの内容はこのコンポーネントが管理する。
+    /// カメラが増減した場合は、描画の直前にまとめて1回だけ積み直す。スタックの内容はこのコンポーネントが管理する。
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
     public class CameraStackRoot : MonoBehaviour
     {
         private UniversalAdditionalCameraData _cameraData;
+        private bool _isDirty;
 
         /// <summary>
         /// 現在スタックに積まれているカメラ。先頭から順に描画する。
@@ -22,6 +24,7 @@ namespace GameBase.CameraStack
         {
             get
             {
+                RebuildIfDirty();
                 List<Camera> stack = _cameraData != null ? _cameraData.cameraStack : null;
                 return stack != null ? stack : (IReadOnlyList<Camera>)Array.Empty<Camera>();
             }
@@ -44,6 +47,7 @@ namespace GameBase.CameraStack
                 return;
             }
 
+            _isDirty = false;
             stack.Clear();
             IReadOnlyList<StackedCamera> cameras = CameraStackRegistry.Cameras;
             for (int i = 0; i < cameras.Count; i++)
@@ -71,17 +75,38 @@ namespace GameBase.CameraStack
         }
 #endif
 
+        private void MarkDirty()
+        {
+            _isDirty = true;
+        }
+
+        // 同じフレームで複数のカメラが増減しても1回で済むように、スタックが使われる直前に積み直す。
+        private void OnBeginContextRendering(ScriptableRenderContext context, List<Camera> cameras)
+        {
+            RebuildIfDirty();
+        }
+
+        private void RebuildIfDirty()
+        {
+            if (_isDirty)
+            {
+                Rebuild();
+            }
+        }
+
         private void OnEnable()
         {
             _cameraData = GetComponent<Camera>().GetUniversalAdditionalCameraData();
             _cameraData.renderType = CameraRenderType.Base;
-            CameraStackRegistry.Changed += Rebuild;
-            Rebuild();
+            CameraStackRegistry.Changed += MarkDirty;
+            RenderPipelineManager.beginContextRendering += OnBeginContextRendering;
+            MarkDirty();
         }
 
         private void OnDisable()
         {
-            CameraStackRegistry.Changed -= Rebuild;
+            CameraStackRegistry.Changed -= MarkDirty;
+            RenderPipelineManager.beginContextRendering -= OnBeginContextRendering;
         }
     }
 }

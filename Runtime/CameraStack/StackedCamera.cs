@@ -14,6 +14,7 @@ namespace GameBase.CameraStack
         [SerializeField] private int _priority;
 
         private Camera _camera;
+        private int _registeredPriority;
 
         /// <summary>
         /// 描画順。小さい順に描画し、大きいほど手前に表示する。同じ値では、後に有効になったカメラが手前になる。
@@ -52,6 +53,7 @@ namespace GameBase.CameraStack
         private void OnEnable()
         {
             Camera.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
+            _registeredPriority = _priority;
             CameraStackRegistry.Add(this);
         }
 
@@ -79,8 +81,9 @@ namespace GameBase.CameraStack
 
         private void Reregister()
         {
-            if (CameraStackRegistry.Remove(this, false))
+            if (_priority != _registeredPriority && CameraStackRegistry.Remove(this, false))
             {
+                _registeredPriority = _priority;
                 CameraStackRegistry.Add(this);
             }
         }
