@@ -262,6 +262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc5deae130789ca4bb0ed52f20982a28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Personal.GameBase.Runtime.CameraStack::GameBase.CameraStack.StackedCamera
+  _camera: {fileID: 809463116}
   _priority: 0
 --- !u!114 &809463115
 MonoBehaviour:
@@ -534,6 +535,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc5deae130789ca4bb0ed52f20982a28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Personal.GameBase.Runtime.CameraStack::GameBase.CameraStack.StackedCamera
+  _camera: {fileID: 1365394927}
   _priority: 200
 --- !u!114 &1365394929
 MonoBehaviour:

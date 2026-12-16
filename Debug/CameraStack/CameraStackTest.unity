@@ -151,6 +151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32dc3e3b113de964f97e1cabfae3dbe8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Personal.GameBase.Runtime.CameraStack::GameBase.CameraStack.CameraStackRoot
+  _camera: {fileID: 1110208775}
 --- !u!81 &1110208773
 AudioListener:
   m_ObjectHideFlags: 0

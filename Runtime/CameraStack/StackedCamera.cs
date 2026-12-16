@@ -11,9 +11,9 @@ namespace GameBase.CameraStack
     [RequireComponent(typeof(Camera))]
     public class StackedCamera : MonoBehaviour
     {
+        [SerializeField] private Camera _camera;
         [SerializeField] private int _priority;
 
-        private Camera _camera;
         private int _registeredPriority;
 
         /// <summary>
@@ -37,21 +37,21 @@ namespace GameBase.CameraStack
         /// <summary>
         /// スタックに積むカメラ。
         /// </summary>
-        public Camera Camera
-        {
-            get
-            {
-                if (_camera == null)
-                {
-                    _camera = GetComponent<Camera>();
-                }
+        public Camera Camera => _camera;
 
-                return _camera;
-            }
+        private void Reset()
+        {
+            _camera = GetComponent<Camera>();
         }
 
         private void OnEnable()
         {
+            if (_camera == null)
+            {
+                UnityEngine.Debug.LogError($"{name} の StackedCamera にカメラが設定されていません。", this);
+                return;
+            }
+
             Camera.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
             _registeredPriority = _priority;
             CameraStackRegistry.Add(this);
