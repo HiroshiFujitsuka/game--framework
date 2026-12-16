@@ -5,14 +5,15 @@ using UnityEngine;
 namespace GameBase.CameraStack
 {
     /// <summary>
-    /// 有効な <see cref="StackedCamera"/> をpriorityの昇順で保持する。
+    /// 有効な <see cref="StackedCamera"/> をpriorityの昇順で保持する。同じpriorityでは、登録した順に並べる。
     /// </summary>
     internal static class CameraStackRegistry
     {
         private static readonly List<StackedCamera> s_cameras = new List<StackedCamera>();
+        private static int s_nextOrder;
 
         /// <summary>
-        /// 登録内容が変わったときに通知される。
+        /// 登録内容や並び順が変わったときに通知される。
         /// </summary>
         public static event Action Changed;
 
@@ -22,41 +23,46 @@ namespace GameBase.CameraStack
         public static IReadOnlyList<StackedCamera> Cameras => s_cameras;
 
         /// <summary>
-        /// カメラを登録する。同じpriorityのカメラがある場合は、その後ろに並べる。
+        /// カメラを登録する。
         /// </summary>
         public static void Add(StackedCamera camera)
         {
-            int index = s_cameras.Count;
-            while (index > 0 && s_cameras[index - 1].Priority > camera.Priority)
-            {
-                index--;
-            }
-
-            s_cameras.Insert(index, camera);
-            Changed?.Invoke();
+            camera.RegistrationOrder = s_nextOrder++;
+            s_cameras.Add(camera);
+            Sort();
         }
 
         /// <summary>
         /// カメラの登録を解除する。
         /// </summary>
-        /// <param name="camera">解除するカメラ。</param>
-        /// <param name="notify">解除を通知するかどうか。直後に登録し直す場合は <c>false</c>。</param>
-        /// <returns>登録されていた場合は <c>true</c>。</returns>
-        public static bool Remove(StackedCamera camera, bool notify = true)
+        public static void Remove(StackedCamera camera)
         {
-            bool removed = s_cameras.Remove(camera);
-            if (removed && notify)
+            if (s_cameras.Remove(camera))
             {
                 Changed?.Invoke();
             }
+        }
 
-            return removed;
+        /// <summary>
+        /// 現在のpriorityで全体を並べ直す。複数のカメラのpriorityが同時に変わっても、正しい順になる。
+        /// </summary>
+        public static void Sort()
+        {
+            s_cameras.Sort(Compare);
+            Changed?.Invoke();
+        }
+
+        private static int Compare(StackedCamera x, StackedCamera y)
+        {
+            int result = x.Priority.CompareTo(y.Priority);
+            return result != 0 ? result : x.RegistrationOrder.CompareTo(y.RegistrationOrder);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             s_cameras.Clear();
+            s_nextOrder = 0;
             Changed = null;
         }
     }

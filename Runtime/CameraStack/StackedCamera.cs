@@ -30,7 +30,7 @@ namespace GameBase.CameraStack
                 }
 
                 _priority = value;
-                Reregister();
+                Resort();
             }
         }
 
@@ -38,6 +38,11 @@ namespace GameBase.CameraStack
         /// スタックに積むカメラ。
         /// </summary>
         public Camera Camera => _camera;
+
+        /// <summary>
+        /// 登録した順番。同じpriorityのカメラの前後を決める。priorityを変えても変わらない。
+        /// </summary>
+        internal int RegistrationOrder { get; set; }
 
         private void Reset()
         {
@@ -72,19 +77,19 @@ namespace GameBase.CameraStack
                 {
                     if (this != null)
                     {
-                        Reregister();
+                        Resort();
                     }
                 };
             }
         }
 #endif
 
-        private void Reregister()
+        private void Resort()
         {
-            if (_priority != _registeredPriority && CameraStackRegistry.Remove(this, false))
+            if (_priority != _registeredPriority)
             {
                 _registeredPriority = _priority;
-                CameraStackRegistry.Add(this);
+                CameraStackRegistry.Sort();
             }
         }
     }
