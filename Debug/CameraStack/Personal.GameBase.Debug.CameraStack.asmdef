@@ -1,0 +1,13 @@
+{
+    "name": "Personal.GameBase.Debug.CameraStack",
+    "rootNamespace": "GameBase.Debug.CameraStack",
+    "references": [
+        "Personal.GameBase.Runtime.CameraStack",
+        "Personal.GameBase.Runtime.SceneTransition",
+        "Personal.GameBase.Debug.SceneTransition"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ]
+}

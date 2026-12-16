@@ -6,6 +6,7 @@ Unity開発用の汎用フレームワーク
 | 機能 | 名前空間 | 概要 |
 | --- | --- | --- |
 | シーン遷移 | `GameBase.SceneTransition` | シーン遷移、フェード演出の差し込み、遷移履歴、前のシーンへの復帰 |
+| カメラスタック | `GameBase.CameraStack` | URPのカメラスタックをpriority順に自動で積み直す |
 
 ## シーン遷移
 
@@ -108,3 +109,33 @@ SceneTransitionManager.Instance.TransitionFailed += error =>
 
 ### 動作確認
 `Debug/SceneTransition/` の4つのシーン（`SceneTransitionTest`、`SceneTransitionTestA` / `B` / `C`）をScene Listに追加し、`SceneTransitionTest` を再生して画面上のボタンで操作します。`SceneTransitionTest` は常駐シーンとして残り、A / B / C が加算で入れ替わります。
+
+## カメラスタック
+
+Universal Render Pipeline（URP）が必要です。
+
+### シーン構成
+
+| シーン | カメラ | 内容 | 遷移時 |
+| --- | --- | --- | --- |
+| Base | Baseカメラのみ | `CameraStackRoot` | 破棄しない |
+| Overlay | Overlayカメラ | ダイアログやフェードなど | 破棄しない |
+| ゲーム | Overlayカメラ | 3DオブジェクトやUI | 入れ替わる |
+
+Baseシーンから起動し、OverlayシーンをAdditiveで読み込んでから、`SceneTransitionManager` でゲームシーンへ遷移します。
+
+### 使い方
+1. Baseカメラに `CameraStackRoot` をアタッチします（1つだけ置きます）。
+2. 各Overlayカメラに `StackedCamera` をアタッチし、`Priority` を設定します。
+
+カメラの `Render Type` はコンポーネントが実行時に設定します。`Priority` の小さい順に描画し、大きいほど手前に表示します。同じ値の場合は後に有効になったカメラが手前になるため、前後関係が必要なカメラには別の値を設定してください。
+
+`StackedCamera` が有効・無効になるたび（シーンの読み込み・破棄を含む）にスタックを積み直すため、画面遷移時の呼び出しは不要です。実行中に `Priority` を変えた場合も積み直します。スタックの内容は `CameraStackRoot` が管理するので、インスペクターや別のスクリプトで追加したカメラは積み直し時に外れます。
+
+### カメラを置くときの注意
+- 各カメラの `Culling Mask` を分けてください。重なっていると、別のカメラ向けのオブジェクトも描画されます。
+- UIをスタックの順に重ねるには、CanvasのRender Modeを `Screen Space - Camera` にして、対象のカメラを指定します。`Screen Space - Overlay` のCanvasは、すべてのカメラより手前に表示されます。
+- `AudioListener` は常駐するBaseカメラに置き、ゲームシーンのカメラには置かないでください。
+
+### 動作確認
+`Debug/CameraStack/` の4つのシーン（`CameraStackTest`、`CameraStackTestOverlay`、`CameraStackTestA` / `B`）をScene Listに追加し、`CameraStackTest` を再生します。画面左に現在のスタックが表示され、ボタンでゲームシーンA / Bを切り替えられます。
