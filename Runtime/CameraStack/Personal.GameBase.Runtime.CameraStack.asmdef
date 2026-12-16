@@ -1,0 +1,9 @@
+{
+    "name": "Personal.GameBase.Runtime.CameraStack",
+    "rootNamespace": "GameBase.CameraStack",
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}
