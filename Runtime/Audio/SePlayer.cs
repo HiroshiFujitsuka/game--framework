@@ -11,6 +11,7 @@ namespace GameBase.Audio
     {
         private const float RecheckDelay = 0.1f;
         private const float MinPitch = 0.01f;
+        private const int RecentCapacity = 64;
 
         [SerializeField] private AudioSource _channelPrefab;
         [SerializeField, Min(1)] private int _channelCount = 16;
@@ -29,7 +30,6 @@ namespace GameBase.Audio
 
         private int[] _recentIds;
         private float[] _recentTimes;
-        private int _recentHead;
 
         private float _nextCheckTime = float.MaxValue;
         private float _volume = 1f;
@@ -152,9 +152,9 @@ namespace GameBase.Audio
             _versions = new int[count];
             _loops = new bool[count];
             _inUse = new bool[count];
-            _recentIds = new int[count];
-            _recentTimes = new float[count];
-            for (var i = 0; i < count; i++)
+            _recentIds = new int[RecentCapacity];
+            _recentTimes = new float[RecentCapacity];
+            for (var i = 0; i < RecentCapacity; i++)
             {
                 _recentTimes[i] = float.NegativeInfinity;
             }
@@ -247,7 +247,9 @@ namespace GameBase.Audio
                 }
 
                 sameCount++;
-                if (!_loops[i] && _priorities[i] <= priority && (oldestSame < 0 || _startTimes[i] < _startTimes[oldestSame]))
+                if (!_loops[i] && _priorities[i] <= priority && (oldestSame < 0
+                    || _priorities[i] < _priorities[oldestSame]
+                    || (_priorities[i] == _priorities[oldestSame] && _startTimes[i] < _startTimes[oldestSame])))
                 {
                     oldestSame = i;
                 }
@@ -357,9 +359,37 @@ namespace GameBase.Audio
 
         private void RecordStart(AudioClip clip, float now)
         {
-            _recentIds[_recentHead] = clip.GetInstanceID();
-            _recentTimes[_recentHead] = now;
-            _recentHead = (_recentHead + 1) % _recentIds.Length;
+            int id = clip.GetInstanceID();
+            var slot = -1;
+            for (var i = 0; i < _recentIds.Length; i++)
+            {
+                if (_recentIds[i] == id)
+                {
+                    slot = i;
+                    break;
+                }
+
+                if (slot < 0 && now - _recentTimes[i] >= _minInterval)
+                {
+                    slot = i;
+                }
+            }
+
+            if (slot < 0)
+            {
+                // 有効期間内の履歴が容量を超えたときだけ広げる（通常は発生しない）
+                slot = _recentIds.Length;
+                int capacity = _recentIds.Length * 2;
+                Array.Resize(ref _recentIds, capacity);
+                Array.Resize(ref _recentTimes, capacity);
+                for (var i = slot; i < capacity; i++)
+                {
+                    _recentTimes[i] = float.NegativeInfinity;
+                }
+            }
+
+            _recentIds[slot] = id;
+            _recentTimes[slot] = now;
         }
 
         private int FindFreeChannel()
