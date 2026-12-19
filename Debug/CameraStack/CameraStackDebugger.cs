@@ -10,7 +10,7 @@ namespace GameBase.Debug.CameraStack
     /// <summary>
     /// Baseシーンに配置し、Overlayシーンの常駐とゲームシーンの遷移、カメラスタックの表示を行うデバッガー。
     /// </summary>
-    public class CameraStackDebugger : MonoBehaviour
+    public sealed class CameraStackDebugger : MonoBehaviour
     {
         private const string OverlaySceneName = "CameraStackTestOverlay";
 

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -9,7 +10,7 @@ namespace GameBase.CameraStack
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
-    public class StackedCamera : MonoBehaviour
+    public sealed class StackedCamera : MonoBehaviour
     {
         [SerializeField] private Camera _camera;
         [SerializeField] private int _priority;
@@ -53,8 +54,7 @@ namespace GameBase.CameraStack
         {
             if (_camera == null)
             {
-                UnityEngine.Debug.LogError($"{name} の StackedCamera にカメラが設定されていません。", this);
-                return;
+                throw new InvalidOperationException($"{name} の StackedCamera にカメラが設定されていません。");
             }
 
             Camera.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;

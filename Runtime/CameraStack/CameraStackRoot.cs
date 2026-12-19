@@ -12,7 +12,7 @@ namespace GameBase.CameraStack
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
-    public class CameraStackRoot : MonoBehaviour
+    public sealed class CameraStackRoot : MonoBehaviour
     {
         [SerializeField] private Camera _camera;
 
@@ -105,8 +105,7 @@ namespace GameBase.CameraStack
         {
             if (_camera == null)
             {
-                UnityEngine.Debug.LogError($"{name} の CameraStackRoot にカメラが設定されていません。", this);
-                return;
+                throw new InvalidOperationException($"{name} の CameraStackRoot にカメラが設定されていません。");
             }
 
             _cameraData = _camera.GetUniversalAdditionalCameraData();
