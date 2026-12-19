@@ -6,7 +6,7 @@ namespace GameBase.Debug.SceneTransition
     /// <summary>
     /// 動作確認用シーンのコントローラー。各処理の実行をログに出力する。
     /// </summary>
-    public class SceneTransitionTestController : SceneControllerBase<SceneTransitionTestArg, SceneTransitionTestView>
+    public sealed class SceneTransitionTestController : SceneControllerBase<SceneTransitionTestArg, SceneTransitionTestView>
     {
         /// <summary>
         /// コントローラーを生成する。

@@ -5,7 +5,7 @@ namespace GameBase.Debug.SceneTransition
     /// <summary>
     /// 遷移履歴に追加されない動作確認用シーン。
     /// </summary>
-    public class SceneTransitionTestExcludedScene : SceneTransitionTestScene, IHistoryExcludedScene
+    public sealed class SceneTransitionTestExcludedScene : SceneTransitionTestScene, IHistoryExcludedScene
     {
         /// <summary>
         /// シーンを生成する。

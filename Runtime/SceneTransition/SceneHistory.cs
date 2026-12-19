@@ -5,7 +5,7 @@ namespace GameBase.SceneTransition
     /// <summary>
     /// シーンの遷移履歴。現在のシーンは含まず、末尾が一つ前のシーンになる。
     /// </summary>
-    public class SceneHistory
+    public sealed class SceneHistory
     {
         private readonly List<IScene> _scenes = new List<IScene>();
 

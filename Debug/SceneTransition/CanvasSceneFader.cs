@@ -8,7 +8,7 @@ namespace GameBase.Debug.SceneTransition
     /// <summary>
     /// 単色の全画面オーバーレイでフェードする動作確認用のフェーダー。フェード中と画面を隠している間はUI入力を遮断する。
     /// </summary>
-    public class CanvasSceneFader : MonoBehaviour, ISceneFader
+    public sealed class CanvasSceneFader : MonoBehaviour, ISceneFader
     {
         [SerializeField] private Color _color = Color.black;
         [SerializeField] private float _duration = 0.3f;
