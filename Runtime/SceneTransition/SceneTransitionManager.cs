@@ -403,16 +403,20 @@ namespace GameBase.SceneTransition
             CurrentScene = next;
             _endedScene = null;
 
-            // 加算で読み込み、直前に読み込んだUnityシーンだけを破棄する。遷移を呼び出したシーンなどは常駐する。
+            // 直前に読み込んだUnityシーンだけを先に破棄し、未使用になったリソースを解放してから、遷移先を加算で読み込む。
+            // 遷移を呼び出したシーンなどは常駐する。
             _stage = SceneTransitionStage.LoadScene;
             Scene previous = _loadedScene;
-            yield return SceneManager.LoadSceneAsync(next.SceneName, LoadSceneMode.Additive);
-            _loadedScene = FindLoadedScene(next.SceneName, previous);
-
+            _loadedScene = default;
             if (previous.IsValid())
             {
                 yield return SceneManager.UnloadSceneAsync(previous);
             }
+
+            yield return Resources.UnloadUnusedAssets();
+
+            yield return SceneManager.LoadSceneAsync(next.SceneName, LoadSceneMode.Additive);
+            _loadedScene = FindLoadedScene(next.SceneName, default);
 
             _stage = SceneTransitionStage.Initialize;
             yield return next.Initialize();

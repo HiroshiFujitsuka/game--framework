@@ -60,10 +60,12 @@ SceneTransitionManager.Instance.Back();
 ### 遷移の順序
 1. フェードアウト
 2. 現在のシーンの `SceneEnd`
-3. 次のUnityシーンの読み込み（Additive）と、前のUnityシーンの破棄
-4. 次のシーンの `Initialize`
-5. フェードイン
-6. 次のシーンの `SceneStart`
+3. 前のUnityシーンの破棄
+4. 未使用リソースの破棄（`Resources.UnloadUnusedAssets`）
+5. 次のUnityシーンの読み込み（Additive）
+6. 次のシーンの `Initialize`
+7. フェードイン
+8. 次のシーンの `SceneStart`
 
 Unityシーンは加算で読み込みます。破棄するのはマネージャーが読み込んだ直前のUnityシーンだけなので、最初の遷移を呼び出したシーン（`SceneTransitionManager` やフェーダーなどを置く常駐シーン）は残ります。常駐シーンにカメラを置く場合は、各シーンとの重複に注意してください。Viewの取得はシーン名（`SceneName`）で行います。
 
