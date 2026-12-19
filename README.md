@@ -7,6 +7,7 @@ Unity開発用の汎用フレームワーク
 | --- | --- | --- |
 | シーン遷移 | `GameBase.SceneTransition` | シーン遷移、フェード演出の差し込み、遷移履歴、前のシーンへの復帰 |
 | カメラスタック | `GameBase.CameraStack` | URPのカメラスタックをpriority順に自動で積み直す |
+| サウンド | `GameBase.Audio` | BGMのクロスフェード再生（Addressables）、SEのチャンネルプール再生、IDで引くカタログ |
 
 ## シーン遷移
 
@@ -141,3 +142,69 @@ Baseシーンから起動し、OverlayシーンをAdditiveで読み込んでか�
 
 ### 動作確認
 `Debug/CameraStack/` の4つのシーン（`CameraStackTest`、`CameraStackTestOverlay`、`CameraStackTestA` / `B`）をScene Listに追加し、`CameraStackTest` を再生します。画面左に現在のスタックが表示され、ボタンでゲームシーンA / Bを切り替えられます。
+
+## サウンド
+
+Addressablesを使用します（パッケージの依存に含まれます）。音源・カタログ・プレハブ・シーンはゲーム側で用意します。
+
+### 構成
+
+| クラス | 役割 |
+| --- | --- |
+| `Sound` | 配置型シングルトン。ゲーム側が呼ぶstatic APIの入口 |
+| `BgmPlayer` | AudioSource2つでBGMをクロスフェード再生。再生のたびにAddressablesから読み込み、鳴り終えたら解放する |
+| `SePlayer` | AudioSourceのプールでSEを再生。同じクリップの同時再生数・間隔の制限と、優先度による差し替えを行う |
+| `BgmCatalog` / `SeCatalog` | IDと音源を対応付けるScriptableObject（`Create > GameBase > Audio`）。BGMは `AssetReferenceT<AudioClip>`、SEは `AudioClip` |
+| `AudioCatalogLoader` | 有効な間だけカタログを `Sound` に登録する。同じカタログを複数のLoaderが登録しても、すべて無効になるまで残る |
+| `SeHandle` | 再生中のSEを指すハンドル。`StopSe` で止める |
+
+### セットアップ
+1. SEチャンネル用のプレハブを作ります。`AudioSource` だけを持つGameObjectをプレハブにし、減衰カーブ・距離・Output（ミキサーのグループ）などをここで設定します。再生時に上書きされるのは clip / volume / pitch / loop / spatialBlend / 位置だけです。
+2. 破棄されない常駐シーンに、`Sound`、`BgmPlayer`、`SePlayer` を配置します。`Sound` の `Bgm Player` と `Se Player` に参照を設定し、`SePlayer` の `Channel Prefab` に手順1のプレハブを設定します（未設定だと起動時に例外が発生します）。あわせて、全シーンで共通のカタログを設定した `AudioCatalogLoader` も置きます。
+3. 各ステージのシーンに、そのステージ用のカタログを設定した `AudioCatalogLoader` を置きます。同じIDが複数のカタログにある場合は、後から登録されたものが優先されます。
+4. `Sound` は常駐シーンに置かれ、`AudioCatalogLoader` のあるシーンより先に存在する必要があります（`Sound` が `-100`、Loader が `-90` の実行順です）。
+
+```csharp
+Sound.PlayBgm("title");
+Sound.StopBgm(0.5f);
+
+Sound.PlaySe("click");
+Sound.PlaySeAt("explosion", transform.position);
+
+SeHandle handle = Sound.PlaySeLoop("engine");
+Sound.StopSe(handle);
+Sound.StopAllSe();
+
+Sound.BgmVolume = 0.5f;
+Sound.SeVolume = 0.8f;
+```
+
+`Sound` が存在しない場合や、IDがカタログに見つからない場合は、例外を投げます（それぞれ `InvalidOperationException`、`KeyNotFoundException`）。`AudioCatalogLoader` も、有効になったときに `Sound` が存在しなければ `InvalidOperationException` を投げます。同じクリップの制限などでSEを再生しなかった場合は、`default` のハンドルを返します。
+
+### BGM
+- `AudioClip` を **Addressables** に登録します。グループは **Pack Separately**、圧縮は **LZ4** にします。
+- 読み込みが終わるまでフェードは始まらず、その間は前の曲が鳴り続けます。読み込みに失敗した場合はエラーを出し、前の曲はそのままで、同じ曲をもう一度 `PlayBgm` できます。
+- 同じ曲が再生中または読み込み中の `PlayBgm` は無視します。
+- 読み込み中に別の `PlayBgm` / `StopBgm` を呼ぶと、読み込み中の曲だけ取り消します。
+- 最終音量は「フェードの重み × 曲ごとの音量 × `BgmVolume`」です。
+- 既知の制限: クロスフェードの途中で別の曲に切り替えると、フェードアウト中の曲はその場で打ち切られます。
+
+### SE
+- チャンネル数（既定16）、同じクリップの最大同時再生数 `Max Per Clip`（既定3）、同じクリップの最小間隔 `Min Interval`（既定0.05秒）は `SePlayer` で設定します。
+- 空きがない場合は、優先度が同じか低いSEのうち、最も優先度が低く古いもの（ループ以外）を差し替えます。該当がなければ再生しません。
+- 鳴り終えたSEは `AudioSource.clip` の参照を外します。終了予定時刻に達したときだけ走査し、待つSEがないときは `Update` を止めます。
+- 再生処理ではGCアロケートを発生させません。
+
+### インポート設定
+- BGM: **Streaming** または **Compressed In Memory**
+- 短いSE: **Decompress On Load**
+- 3DのSE: **Force To Mono**
+
+### シーンのアンロード後
+加算ロードでステージをアンロードした後は、`Resources.UnloadUnusedAssets()` を呼んでください。カタログから参照していたSEのクリップが、参照が外れても残り続けることを防げます。
+
+### 動作確認
+`Debug/Audio/AudioTest` を再生します。画面左のボタンで、BGMのクロスフェード・停止、SEの再生・ループ・停止、音量の変更を確認できます。
+
+- 確認用の音源（`Debug/Audio/Clips/`）、カタログ（`DebugBgmCatalog` / `DebugSeCatalog`）、SEチャンネル用プレハブ（`SeChannel`）は用意済みです。ID は BGM が `bgm1` / `bgm2`、SE が `se1`（クリック）/ `se2`（爆発）/ `se3`（ループ向け）です。
+- BGMの再生にはAddressablesの設定が必要です。開発用プロジェクトで初めて使うときは、`Window > Asset Management > Addressables > Groups` で設定を作成し、`Debug/Audio/Clips/DebugBgm1.wav` と `DebugBgm2.wav` を Addressables グループに登録してください。設定はプロジェクト側（`Assets/AddressableAssetsData/`）に作られ、パッケージには含まれません。
