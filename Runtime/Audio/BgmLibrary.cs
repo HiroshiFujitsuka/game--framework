@@ -8,19 +8,26 @@ namespace GameBase.Audio
     /// </summary>
     public sealed class BgmLibrary
     {
-        private readonly List<BgmCatalog> _catalogs = new List<BgmCatalog>();
+        private readonly List<Registration> _registrations = new List<Registration>();
 
-        internal void Add(BgmCatalog catalog)
+        internal void Add(BgmCatalog catalog, object owner)
         {
             if (catalog != null)
             {
-                _catalogs.Add(catalog);
+                _registrations.Add(new Registration(catalog, owner));
             }
         }
 
-        internal void Remove(BgmCatalog catalog)
+        internal void Remove(BgmCatalog catalog, object owner)
         {
-            _catalogs.Remove(catalog);
+            for (var i = _registrations.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(_registrations[i].Owner, owner) && _registrations[i].Catalog == catalog)
+                {
+                    _registrations.RemoveAt(i);
+                    return;
+                }
+            }
         }
 
         /// <summary>
@@ -30,9 +37,9 @@ namespace GameBase.Audio
         /// <returns>見つかったエントリー。見つからない場合は null。</returns>
         public BgmCatalog.Entry Find(string id)
         {
-            for (var i = _catalogs.Count - 1; i >= 0; i--)
+            for (var i = _registrations.Count - 1; i >= 0; i--)
             {
-                BgmCatalog.Entry entry = _catalogs[i].Find(id);
+                BgmCatalog.Entry entry = _registrations[i].Catalog.Find(id);
                 if (entry != null)
                 {
                     return entry;
@@ -40,6 +47,19 @@ namespace GameBase.Audio
             }
 
             return null;
+        }
+
+        private readonly struct Registration
+        {
+            public Registration(BgmCatalog catalog, object owner)
+            {
+                Catalog = catalog;
+                Owner = owner;
+            }
+
+            public BgmCatalog Catalog { get; }
+
+            public object Owner { get; }
         }
     }
 }

@@ -55,18 +55,20 @@ namespace GameBase.Audio
                 throw new ArgumentException("BgmPlayer: 再生するクリップの参照が設定されていません。", nameof(clipRef));
             }
 
+            ValidateFadeTime(fadeTime);
+
             object key = clipRef.RuntimeKey;
             if (_hasLoadingHandle && key.Equals(_loadingKey))
             {
                 return;
             }
 
-            CancelLoading();
-
             if (_active != null && key.Equals(_active.Key))
             {
                 return;
             }
+
+            CancelLoading();
 
             _loadCoroutine = StartCoroutine(LoadAndPlay(clipRef, key, fadeTime, Mathf.Clamp01(volume)));
         }
@@ -77,10 +79,18 @@ namespace GameBase.Audio
         /// <param name="fadeTime">フェードアウトの秒数。</param>
         public void Stop(float fadeTime = 1f)
         {
+            ValidateFadeTime(fadeTime);
             CancelLoading();
 
             if (_active == null)
             {
+                if (_fadingOut != null && fadeTime <= 0f)
+                {
+                    ReleaseSlot(_fadingOut);
+                    _fadingOut = null;
+                    _fading = false;
+                }
+
                 return;
             }
 
@@ -107,6 +117,12 @@ namespace GameBase.Audio
             }
         }
 
+        private void OnDisable()
+        {
+            // 非アクティブになるとコルーチンが止まるため、読み込み中の曲も取り消す
+            CancelLoading();
+        }
+
         private void OnDestroy()
         {
             CancelLoading();
@@ -116,7 +132,16 @@ namespace GameBase.Audio
                 if (_slots[i] != null)
                 {
                     ReleaseSlot(_slots[i]);
+                    Destroy(_slots[i].Source);
                 }
+            }
+        }
+
+        private static void ValidateFadeTime(float fadeTime)
+        {
+            if (float.IsNaN(fadeTime) || float.IsInfinity(fadeTime))
+            {
+                throw new ArgumentException("BgmPlayer: フェード時間が有限の値ではありません。", nameof(fadeTime));
             }
         }
 

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace GameBase.Audio
@@ -25,6 +26,10 @@ namespace GameBase.Audio
         private int[] _versions;
         private bool[] _loops;
         private bool[] _inUse;
+
+        private int[] _recentIds;
+        private float[] _recentTimes;
+        private int _recentHead;
 
         private float _nextCheckTime = float.MaxValue;
         private float _volume = 1f;
@@ -147,6 +152,13 @@ namespace GameBase.Audio
             _versions = new int[count];
             _loops = new bool[count];
             _inUse = new bool[count];
+            _recentIds = new int[count];
+            _recentTimes = new float[count];
+            for (var i = 0; i < count; i++)
+            {
+                _recentTimes[i] = float.NegativeInfinity;
+            }
+
 
             for (var i = 0; i < count; i++)
             {
@@ -209,12 +221,22 @@ namespace GameBase.Audio
             Vector3 position,
             bool usePosition)
         {
-            if (clip == null || _sources == null)
+            if (_sources == null)
+            {
+                throw new InvalidOperationException("SePlayer: 初期化されていないため再生できません。");
+            }
+
+            if (clip == null)
+            {
+                throw new ArgumentNullException(nameof(clip), "SePlayer: 再生するクリップが設定されていません。");
+            }
+
+            float now = Time.unscaledTime;
+            if (IsInCooldown(clip, now))
             {
                 return default;
             }
 
-            float now = Time.unscaledTime;
             var sameCount = 0;
             var oldestSame = -1;
             for (var i = 0; i < _sources.Length; i++)
@@ -224,13 +246,8 @@ namespace GameBase.Audio
                     continue;
                 }
 
-                if (now - _startTimes[i] < _minInterval)
-                {
-                    return default;
-                }
-
                 sameCount++;
-                if (!_loops[i] && (oldestSame < 0 || _startTimes[i] < _startTimes[oldestSame]))
+                if (!_loops[i] && _priorities[i] <= priority && (oldestSame < 0 || _startTimes[i] < _startTimes[oldestSame]))
                 {
                     oldestSame = i;
                 }
@@ -284,6 +301,8 @@ namespace GameBase.Audio
 
             source.Play();
 
+            RecordStart(clip, now);
+
             _clips[channel] = clip;
             _volumes[channel] = Mathf.Clamp01(volume);
             _priorities[channel] = priority;
@@ -317,6 +336,30 @@ namespace GameBase.Audio
         private bool IsBusy(int channel)
         {
             return _inUse[channel] && _sources[channel].isPlaying;
+        }
+
+        /// <summary>
+        /// 同じクリップを minInterval 以内に開始していないかを返す。再生が終わっていても記録は残る。
+        /// </summary>
+        private bool IsInCooldown(AudioClip clip, float now)
+        {
+            int id = clip.GetInstanceID();
+            for (var i = 0; i < _recentIds.Length; i++)
+            {
+                if (_recentIds[i] == id && now - _recentTimes[i] < _minInterval)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void RecordStart(AudioClip clip, float now)
+        {
+            _recentIds[_recentHead] = clip.GetInstanceID();
+            _recentTimes[_recentHead] = now;
+            _recentHead = (_recentHead + 1) % _recentIds.Length;
         }
 
         private int FindFreeChannel()

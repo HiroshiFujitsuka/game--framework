@@ -71,6 +71,7 @@ namespace GameBase.Debug.Audio
 
             if (GUILayout.Button("SEをループ再生"))
             {
+                Sound.StopSe(_loopHandle);
                 _loopHandle = Sound.PlaySeLoop(_seId);
             }
 

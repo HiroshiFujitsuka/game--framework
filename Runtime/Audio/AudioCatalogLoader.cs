@@ -24,12 +24,12 @@ namespace GameBase.Audio
 
             for (var i = 0; i < _bgmCatalogs.Length; i++)
             {
-                sound.BgmCatalogs.Add(_bgmCatalogs[i]);
+                sound.BgmCatalogs.Add(_bgmCatalogs[i], this);
             }
 
             for (var i = 0; i < _seCatalogs.Length; i++)
             {
-                sound.SeCatalogs.Add(_seCatalogs[i]);
+                sound.SeCatalogs.Add(_seCatalogs[i], this);
             }
 
             _registeredTo = sound;
@@ -45,12 +45,12 @@ namespace GameBase.Audio
 
             for (var i = 0; i < _bgmCatalogs.Length; i++)
             {
-                _registeredTo.BgmCatalogs.Remove(_bgmCatalogs[i]);
+                _registeredTo.BgmCatalogs.Remove(_bgmCatalogs[i], this);
             }
 
             for (var i = 0; i < _seCatalogs.Length; i++)
             {
-                _registeredTo.SeCatalogs.Remove(_seCatalogs[i]);
+                _registeredTo.SeCatalogs.Remove(_seCatalogs[i], this);
             }
 
             _registeredTo = null;
