@@ -69,8 +69,9 @@ namespace GameBase.SceneTransition
         /// 指定したシーンへ遷移する。
         /// </summary>
         /// <param name="next">遷移先のシーン。</param>
-        /// <returns>遷移を開始した場合は <c>true</c>。遷移中や、Unityシーンを読み込めない場合は <c>false</c>。</returns>
+        /// <returns>遷移を開始した場合は <c>true</c>。遷移中の場合は <c>false</c>。</returns>
         /// <exception cref="ArgumentNullException"><paramref name="next"/> が <c>null</c>。</exception>
+        /// <exception cref="ArgumentException">遷移先のUnityシーンを読み込めない（Build ProfilesのScene Listに無い）。</exception>
         public bool ChangeScene(IScene next)
         {
             if (next == null)
@@ -93,6 +94,7 @@ namespace GameBase.SceneTransition
         /// 一つ前のシーンへ戻る。履歴のシーンは、遷移時と同じパラメータで初期化し直される。
         /// </summary>
         /// <returns>遷移を開始した場合は <c>true</c>。</returns>
+        /// <exception cref="ArgumentException">戻り先のUnityシーンを読み込めない（Build ProfilesのScene Listに無い）。</exception>
         public bool Back()
         {
             if (!CanGoBack || !CanTransitionTo(_history.Previous))
@@ -173,8 +175,7 @@ namespace GameBase.SceneTransition
 
             if (!Application.CanStreamedLevelBeLoaded(next.SceneName))
             {
-                UnityEngine.Debug.LogError($"シーン '{next.SceneName}' を読み込めません。Build ProfilesのScene Listを確認してください。");
-                return false;
+                throw new ArgumentException($"シーン '{next.SceneName}' を読み込めません。Build ProfilesのScene Listを確認してください。", nameof(next));
             }
 
             return true;
