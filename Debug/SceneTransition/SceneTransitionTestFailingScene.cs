@@ -6,7 +6,7 @@ namespace GameBase.Debug.SceneTransition
     /// <summary>
     /// 初期化で例外を起こす動作確認用シーン。遷移の失敗通知の確認に使う。
     /// </summary>
-    public class SceneTransitionTestFailingScene : SceneTransitionTestScene
+    public sealed class SceneTransitionTestFailingScene : SceneTransitionTestScene
     {
         /// <summary>
         /// シーンを生成する。

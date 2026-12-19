@@ -5,7 +5,7 @@ namespace GameBase.Debug.SceneTransition
     /// <summary>
     /// 動作確認用シーンに渡すパラメータ。
     /// </summary>
-    public class SceneTransitionTestArg : ISceneArg
+    public sealed class SceneTransitionTestArg : ISceneArg
     {
         /// <summary>
         /// パラメータを生成する。

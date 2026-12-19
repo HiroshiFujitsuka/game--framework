@@ -9,7 +9,7 @@ namespace GameBase.SceneTransition
     /// <summary>
     /// シーン遷移と遷移履歴を管理するシングルトン。
     /// </summary>
-    public class SceneTransitionManager : MonoBehaviour
+    public sealed class SceneTransitionManager : MonoBehaviour
     {
         private static SceneTransitionManager s_instance;
 

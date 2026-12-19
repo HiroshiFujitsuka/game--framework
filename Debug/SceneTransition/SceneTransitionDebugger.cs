@@ -7,7 +7,7 @@ namespace GameBase.Debug.SceneTransition
     /// <summary>
     /// シーン遷移を画面上のボタンから操作するデバッガー。
     /// </summary>
-    public class SceneTransitionDebugger : MonoBehaviour
+    public sealed class SceneTransitionDebugger : MonoBehaviour
     {
         private static readonly string[] s_sceneNames =
         {
