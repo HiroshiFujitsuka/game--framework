@@ -1,0 +1,13 @@
+{
+    "name": "Personal.GameBase.Debug.Audio",
+    "rootNamespace": "GameBase.Debug.Audio",
+    "references": [
+        "Personal.GameBase.Runtime.Audio",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ]
+}

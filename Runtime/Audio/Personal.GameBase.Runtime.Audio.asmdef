@@ -1,0 +1,9 @@
+{
+    "name": "Personal.GameBase.Runtime.Audio",
+    "rootNamespace": "GameBase.Audio",
+    "references": [
+        "Unity.Addressables",
+        "Unity.ResourceManager"
+    ],
+    "autoReferenced": true
+}
