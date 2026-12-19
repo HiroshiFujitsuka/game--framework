@@ -6,7 +6,7 @@ namespace GameBase.Audio
     /// 登録されたSEカタログをまとめて検索するライブラリ。
     /// 同じカタログを複数回登録でき、登録した回数だけ解除するまで残る。
     /// </summary>
-    public class SeLibrary
+    public sealed class SeLibrary
     {
         private readonly List<SeCatalog> _catalogs = new List<SeCatalog>();
 

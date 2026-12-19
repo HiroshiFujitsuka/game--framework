@@ -7,7 +7,7 @@ namespace GameBase.Audio
     /// SEのIDとAudioClipを対応付けるカタログ。
     /// </summary>
     [CreateAssetMenu(fileName = "SeCatalog", menuName = "GameBase/Audio/Se Catalog")]
-    public class SeCatalog : ScriptableObject
+    public sealed class SeCatalog : ScriptableObject
     {
         [SerializeField] private Entry[] _entries = Array.Empty<Entry>();
 
@@ -33,7 +33,7 @@ namespace GameBase.Audio
         /// SEカタログの1件分のエントリー。
         /// </summary>
         [Serializable]
-        public class Entry
+        public sealed class Entry
         {
             [SerializeField] private string _id;
             [SerializeField] private AudioClip _clip;

@@ -6,7 +6,7 @@ namespace GameBase.Audio
     /// 登録されたBGMカタログをまとめて検索するライブラリ。
     /// 同じカタログを複数回登録でき、登録した回数だけ解除するまで残る。
     /// </summary>
-    public class BgmLibrary
+    public sealed class BgmLibrary
     {
         private readonly List<BgmCatalog> _catalogs = new List<BgmCatalog>();
 

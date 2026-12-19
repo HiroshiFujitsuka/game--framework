@@ -6,7 +6,7 @@ namespace GameBase.Audio
     /// AudioSourceのプールでSEを再生するプレイヤー。
     /// 鳴り終えたチャンネルのクリップ参照は、終了予定時刻に達したときだけ走査して外す。
     /// </summary>
-    public class SePlayer : MonoBehaviour
+    public sealed class SePlayer : MonoBehaviour
     {
         private const float RecheckDelay = 0.1f;
         private const float MinPitch = 0.01f;

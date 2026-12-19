@@ -7,7 +7,7 @@ namespace GameBase.Audio
     /// シーンが有効な間だけ、BGM・SEのカタログを <see cref="Sound"/> に登録するコンポーネント。
     /// </summary>
     [DefaultExecutionOrder(-90)]
-    public class AudioCatalogLoader : MonoBehaviour
+    public sealed class AudioCatalogLoader : MonoBehaviour
     {
         [SerializeField] private BgmCatalog[] _bgmCatalogs = Array.Empty<BgmCatalog>();
         [SerializeField] private SeCatalog[] _seCatalogs = Array.Empty<SeCatalog>();
@@ -19,8 +19,7 @@ namespace GameBase.Audio
             Sound sound = Sound.Instance;
             if (sound == null)
             {
-                UnityEngine.Debug.LogWarning("AudioCatalogLoader: Sound が存在しないため、カタログを登録できません。", this);
-                return;
+                throw new InvalidOperationException("AudioCatalogLoader: Sound が存在しないため、カタログを登録できません。");
             }
 
             for (var i = 0; i < _bgmCatalogs.Length; i++)

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GameBase.Audio
@@ -7,7 +9,7 @@ namespace GameBase.Audio
     /// 破棄されない常駐シーンに1つだけ置く。
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public class Sound : MonoBehaviour
+    public sealed class Sound : MonoBehaviour
     {
         [SerializeField] private BgmPlayer _bgmPlayer;
         [SerializeField] private SePlayer _sePlayer;
@@ -25,14 +27,8 @@ namespace GameBase.Audio
         /// </summary>
         public static float BgmVolume
         {
-            get { return Instance != null ? Instance._bgmPlayer.Volume : 0f; }
-            set
-            {
-                if (HasInstance("BgmVolume"))
-                {
-                    Instance._bgmPlayer.Volume = value;
-                }
-            }
+            get { return GetInstance("BgmVolume")._bgmPlayer.Volume; }
+            set { GetInstance("BgmVolume")._bgmPlayer.Volume = value; }
         }
 
         /// <summary>
@@ -40,14 +36,8 @@ namespace GameBase.Audio
         /// </summary>
         public static float SeVolume
         {
-            get { return Instance != null ? Instance._sePlayer.Volume : 0f; }
-            set
-            {
-                if (HasInstance("SeVolume"))
-                {
-                    Instance._sePlayer.Volume = value;
-                }
-            }
+            get { return GetInstance("SeVolume")._sePlayer.Volume; }
+            set { GetInstance("SeVolume")._sePlayer.Volume = value; }
         }
 
         internal BgmLibrary BgmCatalogs
@@ -67,19 +57,14 @@ namespace GameBase.Audio
         /// <param name="fadeTime">クロスフェードの秒数。</param>
         public static void PlayBgm(string id, float fadeTime = 1f)
         {
-            if (!HasInstance("PlayBgm"))
-            {
-                return;
-            }
-
-            BgmCatalog.Entry entry = Instance._bgmCatalogs.Find(id);
+            Sound sound = GetInstance("PlayBgm");
+            BgmCatalog.Entry entry = sound._bgmCatalogs.Find(id);
             if (entry == null)
             {
-                UnityEngine.Debug.LogWarning($"Sound: BGM '{id}' がカタログに見つかりません。");
-                return;
+                throw new KeyNotFoundException($"Sound: BGM '{id}' がカタログに見つかりません。");
             }
 
-            Instance._bgmPlayer.Play(entry.Clip, fadeTime, entry.Volume);
+            sound._bgmPlayer.Play(entry.Clip, fadeTime, entry.Volume);
         }
 
         /// <summary>
@@ -88,10 +73,7 @@ namespace GameBase.Audio
         /// <param name="fadeTime">フェードアウトの秒数。</param>
         public static void StopBgm(float fadeTime = 1f)
         {
-            if (HasInstance("StopBgm"))
-            {
-                Instance._bgmPlayer.Stop(fadeTime);
-            }
+            GetInstance("StopBgm")._bgmPlayer.Stop(fadeTime);
         }
 
         /// <summary>
@@ -104,7 +86,7 @@ namespace GameBase.Audio
         public static SeHandle PlaySe(string id, float pitch = 1f, int priority = 0)
         {
             SeCatalog.Entry entry = FindSe("PlaySe", id);
-            return entry == null ? default : Instance._sePlayer.Play(entry.Clip, entry.Volume, pitch, priority);
+            return Instance._sePlayer.Play(entry.Clip, entry.Volume, pitch, priority);
         }
 
         /// <summary>
@@ -118,7 +100,7 @@ namespace GameBase.Audio
         public static SeHandle PlaySeAt(string id, Vector3 position, float pitch = 1f, int priority = 0)
         {
             SeCatalog.Entry entry = FindSe("PlaySeAt", id);
-            return entry == null ? default : Instance._sePlayer.PlayAt(entry.Clip, position, entry.Volume, pitch, priority);
+            return Instance._sePlayer.PlayAt(entry.Clip, position, entry.Volume, pitch, priority);
         }
 
         /// <summary>
@@ -130,7 +112,7 @@ namespace GameBase.Audio
         public static SeHandle PlaySeLoop(string id, int priority = 0)
         {
             SeCatalog.Entry entry = FindSe("PlaySeLoop", id);
-            return entry == null ? default : Instance._sePlayer.PlayLoop(entry.Clip, entry.Volume, priority);
+            return Instance._sePlayer.PlayLoop(entry.Clip, entry.Volume, priority);
         }
 
         /// <summary>
@@ -139,10 +121,7 @@ namespace GameBase.Audio
         /// <param name="handle">止めるSEのハンドル。</param>
         public static void StopSe(SeHandle handle)
         {
-            if (HasInstance("StopSe"))
-            {
-                Instance._sePlayer.Stop(handle);
-            }
+            GetInstance("StopSe")._sePlayer.Stop(handle);
         }
 
         /// <summary>
@@ -150,10 +129,7 @@ namespace GameBase.Audio
         /// </summary>
         public static void StopAllSe()
         {
-            if (HasInstance("StopAllSe"))
-            {
-                Instance._sePlayer.StopAll();
-            }
+            GetInstance("StopAllSe")._sePlayer.StopAll();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -162,28 +138,22 @@ namespace GameBase.Audio
             Instance = null;
         }
 
-        private static bool HasInstance(string caller)
+        private static Sound GetInstance(string caller)
         {
-            if (Instance != null)
+            if (Instance == null)
             {
-                return true;
+                throw new InvalidOperationException($"Sound: Sound が存在しないため {caller} を実行できません。");
             }
 
-            UnityEngine.Debug.LogWarning($"Sound: Sound が存在しないため {caller} を無視しました。");
-            return false;
+            return Instance;
         }
 
         private static SeCatalog.Entry FindSe(string caller, string id)
         {
-            if (!HasInstance(caller))
-            {
-                return null;
-            }
-
-            SeCatalog.Entry entry = Instance._seCatalogs.Find(id);
+            SeCatalog.Entry entry = GetInstance(caller)._seCatalogs.Find(id);
             if (entry == null)
             {
-                UnityEngine.Debug.LogWarning($"Sound: SE '{id}' がカタログに見つかりません。");
+                throw new KeyNotFoundException($"Sound: SE '{id}' がカタログに見つかりません。");
             }
 
             return entry;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
@@ -9,7 +10,7 @@ namespace GameBase.Audio
     /// 2つのAudioSourceでBGMをクロスフェード再生するプレイヤー。
     /// 曲はAddressablesから再生のたびに読み込み、鳴り終えたら解放する。
     /// </summary>
-    public class BgmPlayer : MonoBehaviour
+    public sealed class BgmPlayer : MonoBehaviour
     {
         private const float MaxDeltaTime = 0.05f;
 
@@ -51,8 +52,7 @@ namespace GameBase.Audio
         {
             if (clipRef == null || !clipRef.RuntimeKeyIsValid())
             {
-                UnityEngine.Debug.LogError("BgmPlayer: 再生するクリップの参照が設定されていません。", this);
-                return;
+                throw new ArgumentException("BgmPlayer: 再生するクリップの参照が設定されていません。", nameof(clipRef));
             }
 
             object key = clipRef.RuntimeKey;

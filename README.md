@@ -179,7 +179,7 @@ Sound.BgmVolume = 0.5f;
 Sound.SeVolume = 0.8f;
 ```
 
-`Sound` が存在しない場合やIDが見つからない場合は、警告を出して何もしません（SEは `default` のハンドルを返します）。
+`Sound` が存在しない場合や、IDがカタログに見つからない場合は、例外を投げます（それぞれ `InvalidOperationException`、`KeyNotFoundException`）。`AudioCatalogLoader` も、有効になったときに `Sound` が存在しなければ `InvalidOperationException` を投げます。同じクリップの制限などでSEを再生しなかった場合は、`default` のハンドルを返します。
 
 ### BGM
 - `AudioClip` を **Addressables** に登録します。グループは **Pack Separately**、圧縮は **LZ4** にします。

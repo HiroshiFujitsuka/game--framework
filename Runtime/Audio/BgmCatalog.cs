@@ -8,7 +8,7 @@ namespace GameBase.Audio
     /// BGMのIDとAddressablesのクリップ参照を対応付けるカタログ。
     /// </summary>
     [CreateAssetMenu(fileName = "BgmCatalog", menuName = "GameBase/Audio/Bgm Catalog")]
-    public class BgmCatalog : ScriptableObject
+    public sealed class BgmCatalog : ScriptableObject
     {
         [SerializeField] private Entry[] _entries = Array.Empty<Entry>();
 
@@ -34,7 +34,7 @@ namespace GameBase.Audio
         /// BGMカタログの1件分のエントリー。
         /// </summary>
         [Serializable]
-        public class Entry
+        public sealed class Entry
         {
             [SerializeField] private string _id;
             [SerializeField] private AssetReferenceT<AudioClip> _clip;

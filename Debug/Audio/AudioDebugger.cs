@@ -7,7 +7,7 @@ namespace GameBase.Debug.Audio
     /// カタログに登録したBGM・SEをIDで再生して確認するデバッガー。
     /// Sound・BgmPlayer・SePlayer・AudioCatalogLoader（確認用のカタログを設定）と同じシーンに配置する。
     /// </summary>
-    public class AudioDebugger : MonoBehaviour
+    public sealed class AudioDebugger : MonoBehaviour
     {
         [SerializeField] private string _bgmId = "bgm1";
         [SerializeField] private string _bgmId2 = "bgm2";
